@@ -1,0 +1,8 @@
+{
+  "name": "Friends & Neighbours",
+  "description": "Friends & Neighbours community app featuring village food ordering, friend chat, onboarding setup, and location filters (village, district, state).",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
