@@ -185,6 +185,7 @@ fun SellerDashboardScreen(
 
     // Selected order tab: 0 = New Orders, 1 = In Progress, 2 = Completed
     var selectedOrderTab by remember { mutableIntStateOf(0) }
+    var showToolsAndAnalytics by remember { mutableStateOf(false) }
 
     val sellerOrders = orders.filter { it.sellerId == currentUser.id || currentUser.isSeller }
 
@@ -203,58 +204,79 @@ fun SellerDashboardScreen(
 
     LazyColumn(
         contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
         modifier = modifier.fillMaxSize()
     ) {
-        // Seller Profile & Store Banner
+        // Minimal Seller Profile & Store Header Card
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = PrimaryOrange.copy(alpha = 0.1f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .border(1.dp, PrimaryOrange.copy(alpha = 0.3f), RoundedCornerShape(16.dp))
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth()
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = CircleShape,
-                            color = PrimaryOrange,
-                            modifier = Modifier.size(48.dp)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Store,
-                                contentDescription = "Store",
-                                tint = Color.White,
-                                modifier = Modifier.padding(12.dp)
-                            )
+                            Surface(
+                                shape = CircleShape,
+                                color = PrimaryOrange,
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Store,
+                                    contentDescription = "Store",
+                                    tint = Color.White,
+                                    modifier = Modifier.padding(10.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column {
+                                Text(
+                                    text = if (currentUser.isSeller) currentUser.storeName else "${currentUser.name}'s Kitchen",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${currentUser.village}, ${currentUser.district}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
 
-                        Spacer(modifier = Modifier.width(12.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (currentUser.isSeller) currentUser.storeName else "${currentUser.name}'s Kitchen",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Seller ID: ${currentUser.id} • ${currentUser.village}, ${currentUser.district}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                        // Quick Add Button
+                        Button(
+                            onClick = { showAddFoodForm = !showAddFoodForm },
+                            colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
+                            shape = RoundedCornerShape(10.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.testTag("add_listing_button")
+                        ) {
+                            Icon(imageVector = Icons.Default.Add, contentDescription = "Add Item", modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Add Item", fontSize = 12.sp, fontWeight = FontWeight.Bold)
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(14.dp))
 
-                    // Analytics Row
+                    // Minimal Stats Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Surface(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = PrimaryOrange.copy(alpha = 0.1f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -262,13 +284,13 @@ fun SellerDashboardScreen(
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("Total Revenue", style = MaterialTheme.typography.labelSmall)
-                                Text("₹${totalRevenue.toInt()}", fontWeight = FontWeight.Bold, color = PrimaryOrange, fontSize = 16.sp)
+                                Text("Revenue", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("₹${totalRevenue.toInt()}", fontWeight = FontWeight.Bold, color = PrimaryOrange, fontSize = 15.sp)
                             }
                         }
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = AlertRed.copy(alpha = 0.1f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -276,13 +298,13 @@ fun SellerDashboardScreen(
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("New Orders", style = MaterialTheme.typography.labelSmall)
-                                Text("${newOrdersList.size}", fontWeight = FontWeight.Bold, color = AlertRed, fontSize = 16.sp)
+                                Text("New Orders", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${newOrdersList.size}", fontWeight = FontWeight.Bold, color = AlertRed, fontSize = 15.sp)
                             }
                         }
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surface,
+                            color = SuccessGreen.copy(alpha = 0.1f),
                             shape = RoundedCornerShape(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
@@ -290,34 +312,63 @@ fun SellerDashboardScreen(
                                 modifier = Modifier.padding(10.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally
                             ) {
-                                Text("Completed", style = MaterialTheme.typography.labelSmall)
-                                Text("${completedOrdersList.size}", fontWeight = FontWeight.Bold, color = SuccessGreen, fontSize = 16.sp)
+                                Text("Completed", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("${completedOrdersList.size}", fontWeight = FontWeight.Bold, color = SuccessGreen, fontSize = 15.sp)
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(8.dp))
 
-                    // Revenue Chart
-                    SellerEarningsChart(orders = sellerOrders)
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    // Test Alert Sound Button
-                    Button(
-                        onClick = { viewModel.triggerSellerOrderAlertSound() },
-                        colors = ButtonDefaults.buttonColors(containerColor = AlertRed),
-                        shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("test_seller_alert_button")
+                    // Minimal Toggle for Tools & Revenue Analytics
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(imageVector = Icons.Default.NotificationsActive, contentDescription = "Alert Sound")
-                        Spacer(modifier = Modifier.width(8.dp))
+                        TextButton(
+                            onClick = { showToolsAndAnalytics = !showToolsAndAnalytics },
+                            contentPadding = PaddingValues(4.dp)
+                        ) {
+                            Text(
+                                text = if (showToolsAndAnalytics) "Hide Analytics & Sound Tools" else "📊 Show Analytics & Sound Tools",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = PrimaryOrange
+                            )
+                        }
+
                         Text(
-                            text = if (isAlertPlaying) "ALERT PLAYING (10s)..." else "TEST SELLER 10s ALERT SOUND",
-                            fontWeight = FontWeight.Bold
+                            text = "Seller ID: ${currentUser.id}",
+                            fontSize = 10.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+
+                    // Collapsible Analytics & Sound Alert Tools
+                    AnimatedVisibility(visible = showToolsAndAnalytics) {
+                        Column(modifier = Modifier.padding(top = 8.dp)) {
+                            SellerEarningsChart(orders = sellerOrders)
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Button(
+                                onClick = { viewModel.triggerSellerOrderAlertSound() },
+                                colors = ButtonDefaults.buttonColors(containerColor = AlertRed),
+                                shape = RoundedCornerShape(10.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("test_seller_alert_button")
+                            ) {
+                                Icon(imageVector = Icons.Default.NotificationsActive, contentDescription = "Alert Sound", modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = if (isAlertPlaying) "ALERT PLAYING (10s)..." else "TEST SELLER 10s ALERT SOUND",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
@@ -446,7 +497,7 @@ fun SellerDashboardScreen(
             }
         }
 
-        // Add Listing Item & Order Management Header
+        // Order Management Header
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -454,20 +505,22 @@ fun SellerDashboardScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "Store Operations",
-                    style = MaterialTheme.typography.headlineMedium,
+                    text = "Orders Management",
+                    style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold
                 )
 
-                Button(
-                    onClick = { showAddFoodForm = !showAddFoodForm },
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.testTag("add_listing_button")
+                Surface(
+                    color = PrimaryOrange.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(20.dp)
                 ) {
-                    Icon(imageVector = Icons.Default.Add, contentDescription = "Add Item")
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Add Listing", fontWeight = FontWeight.Bold)
+                    Text(
+                        text = "Minimal Dashboard",
+                        color = PrimaryOrange,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
                 }
             }
         }
@@ -642,80 +695,67 @@ fun SellerDashboardScreen(
             }
         }
 
-        // Three Order Categories Filter Tabs: New Orders (Pending), Pending/In-Progress, Completed
+        // Minimal Order Category Filter Tabs
         item {
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                shape = RoundedCornerShape(14.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    Text(
-                        text = "Customer Orders Filter",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
-                    )
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    TabRow(
-                        selectedTabIndex = selectedOrderTab,
-                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
-                        contentColor = PrimaryOrange,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp)),
-                        indicator = { tabPositions ->
-                            TabRowDefaults.SecondaryIndicator(
-                                Modifier.tabIndicatorOffset(tabPositions[selectedOrderTab]),
-                                color = PrimaryOrange
-                            )
-                        }
-                    ) {
-                        Tab(
-                            selected = selectedOrderTab == 0,
-                            onClick = { selectedOrderTab = 0 },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(imageVector = Icons.Default.HourglassTop, contentDescription = "New", modifier = Modifier.size(16.dp), tint = AlertRed)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("New (${newOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                            },
-                            selectedContentColor = PrimaryOrange,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Tab(
-                            selected = selectedOrderTab == 1,
-                            onClick = { selectedOrderTab = 1 },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(imageVector = Icons.Default.DeliveryDining, contentDescription = "In Progress", modifier = Modifier.size(16.dp), tint = SecondaryTeal)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Pending (${inProgressOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                            },
-                            selectedContentColor = PrimaryOrange,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-
-                        Tab(
-                            selected = selectedOrderTab == 2,
-                            onClick = { selectedOrderTab = 2 },
-                            text = {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "Completed", modifier = Modifier.size(16.dp), tint = SuccessGreen)
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Completed (${completedOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
-                                }
-                            },
-                            selectedContentColor = PrimaryOrange,
-                            unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                TabRow(
+                    selectedTabIndex = selectedOrderTab,
+                    containerColor = Color.Transparent,
+                    contentColor = PrimaryOrange,
+                    modifier = Modifier.fillMaxWidth(),
+                    indicator = { tabPositions ->
+                        TabRowDefaults.SecondaryIndicator(
+                            Modifier.tabIndicatorOffset(tabPositions[selectedOrderTab]),
+                            color = PrimaryOrange
                         )
                     }
+                ) {
+                    Tab(
+                        selected = selectedOrderTab == 0,
+                        onClick = { selectedOrderTab = 0 },
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(imageVector = Icons.Default.HourglassTop, contentDescription = "New", modifier = Modifier.size(15.dp), tint = if (selectedOrderTab == 0) AlertRed else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("New (${newOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        },
+                        selectedContentColor = PrimaryOrange,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Tab(
+                        selected = selectedOrderTab == 1,
+                        onClick = { selectedOrderTab = 1 },
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(imageVector = Icons.Default.DeliveryDining, contentDescription = "In Progress", modifier = Modifier.size(15.dp), tint = if (selectedOrderTab == 1) SecondaryTeal else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Active (${inProgressOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        },
+                        selectedContentColor = PrimaryOrange,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Tab(
+                        selected = selectedOrderTab == 2,
+                        onClick = { selectedOrderTab = 2 },
+                        text = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(imageVector = Icons.Default.CheckCircle, contentDescription = "Completed", modifier = Modifier.size(15.dp), tint = if (selectedOrderTab == 2) SuccessGreen else MaterialTheme.colorScheme.onSurfaceVariant)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Done (${completedOrdersList.size})", fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                            }
+                        },
+                        selectedContentColor = PrimaryOrange,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

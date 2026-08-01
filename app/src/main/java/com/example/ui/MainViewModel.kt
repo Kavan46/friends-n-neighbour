@@ -61,6 +61,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteMarketplaceItem(itemId: String) {
         repository.deleteMarketplaceItem(itemId)
     }
+    private val _isRefreshing = MutableStateFlow(false)
+    val isRefreshing: StateFlow<Boolean> = _isRefreshing.asStateFlow()
+
+    fun refreshHomeFeed() {
+        viewModelScope.launch {
+            _isRefreshing.value = true
+            kotlinx.coroutines.delay(1200)
+            _isRefreshing.value = false
+            val refreshNotif = com.example.model.AppNotification(
+                userId = currentUser.value.id,
+                title = "🔄 Home Feed Refreshed",
+                message = "Updated latest home rasoi menu & nearby neighbor listings.",
+                type = com.example.model.NotificationType.SYSTEM
+            )
+            repository.addNotification(refreshNotif)
+            triggerInAppNotificationBanner(refreshNotif)
+        }
+    }
+
     private val _selectedFoodCategory = MutableStateFlow("All")
     val selectedFoodCategory: StateFlow<String> = _selectedFoodCategory.asStateFlow()
 

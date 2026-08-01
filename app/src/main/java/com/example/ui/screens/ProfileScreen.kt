@@ -35,6 +35,9 @@ import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
@@ -92,6 +95,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.R
 import coil.compose.AsyncImage
 import com.example.model.Order
 import com.example.model.OrderStatus
@@ -147,6 +153,8 @@ fun ProfileScreen(
     var isHistoryExpanded by remember { mutableStateOf(false) }
     var isPermissionsExpanded by remember { mutableStateOf(false) }
     var isThemeExpanded by remember { mutableStateOf(false) }
+    var showPrivacyPolicyDialog by remember { mutableStateOf(false) }
+    var showAboutAppDialog by remember { mutableStateOf(false) }
 
     var showGoogleConnectDialog by remember { mutableStateOf(false) }
     var showAvatarPickerModal by remember { mutableStateOf(false) }
@@ -767,83 +775,6 @@ fun ProfileScreen(
                                         )
                                     }
 
-                                    Spacer(modifier = Modifier.height(6.dp))
-
-                                    // Firestore Database Direct Sync Card
-                                    Surface(
-                                        color = PrimaryOrange.copy(alpha = 0.12f),
-                                        shape = RoundedCornerShape(10.dp),
-                                        border = BorderStroke(1.dp, PrimaryOrange.copy(alpha = 0.4f)),
-                                        modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Column(modifier = Modifier.padding(12.dp)) {
-                                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Sync,
-                                                    contentDescription = "Cloud Sync",
-                                                    tint = PrimaryOrange,
-                                                    modifier = Modifier.size(20.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(8.dp))
-                                                Column {
-                                                    Text(
-                                                        text = "🔥 Cloud Firestore User Collection",
-                                                        fontSize = 12.sp,
-                                                        fontWeight = FontWeight.Bold,
-                                                        color = PrimaryOrange
-                                                    )
-                                                    Text(
-                                                        text = "Project ID: ${com.example.data.FirestoreSyncManager.projectId} • Collections: users, food_items, orders, marketplace",
-                                                        fontSize = 10.sp,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                                    )
-                                                }
-                                            }
-
-                                            Spacer(modifier = Modifier.height(6.dp))
-
-                                            Surface(
-                                                color = MaterialTheme.colorScheme.surface,
-                                                shape = RoundedCornerShape(8.dp),
-                                                border = BorderStroke(1.dp, PrimaryOrange.copy(alpha = 0.3f)),
-                                                modifier = Modifier.fillMaxWidth()
-                                            ) {
-                                                Text(
-                                                    text = firestoreSyncStatus,
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Medium,
-                                                    color = if (firestoreSyncStatus.startsWith("✅")) SuccessGreen else if (firestoreSyncStatus.startsWith("⚠️") || firestoreSyncStatus.startsWith("❌")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    modifier = Modifier.padding(8.dp)
-                                                )
-                                            }
-
-                                            Spacer(modifier = Modifier.height(8.dp))
-
-                                            Button(
-                                                onClick = {
-                                                    viewModel.syncAllUserDataToFirestore()
-                                                },
-                                                colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
-                                                shape = RoundedCornerShape(8.dp),
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .testTag("sync_firestore_user_button")
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Default.Sync,
-                                                    contentDescription = null,
-                                                    modifier = Modifier.size(16.dp)
-                                                )
-                                                Spacer(modifier = Modifier.width(6.dp))
-                                                Text(
-                                                    text = "⚡ PUSH ALL COLLECTIONS TO FIRESTORE",
-                                                    fontWeight = FontWeight.Bold,
-                                                    fontSize = 12.sp
-                                                )
-                                            }
-                                        }
-                                    }
-
                                     Spacer(modifier = Modifier.height(4.dp))
 
                                     // Account Management Buttons
@@ -1318,6 +1249,223 @@ fun ProfileScreen(
                 }
             }
         }
+
+        // SECTION 5: Privacy Policy & About App
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Surface(
+                            color = SecondaryTeal.copy(alpha = 0.15f),
+                            shape = CircleShape,
+                            modifier = Modifier.size(36.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = "About & Privacy",
+                                    tint = SecondaryTeal,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "5. Privacy Policy & App Information",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Data protection, terms & platform details",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    // Privacy Policy Button
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showPrivacyPolicyDialog = true }
+                            .testTag("privacy_policy_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Security,
+                                    contentDescription = "Privacy Policy",
+                                    tint = SecondaryTeal,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text("Privacy Policy & Data Protection", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("Learn how your information is kept private & secure", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Open", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // About App Button
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { showAboutAppDialog = true }
+                            .testTag("about_app_button")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Icon(
+                                    imageVector = Icons.Default.Info,
+                                    contentDescription = "About App",
+                                    tint = PrimaryOrange,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text("About Friends N Neighbour", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                                    Text("App version, mission, features & support", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Icon(imageVector = Icons.Default.ChevronRight, contentDescription = "Open", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Privacy Policy Dialog
+    if (showPrivacyPolicyDialog) {
+        AlertDialog(
+            onDismissRequest = { showPrivacyPolicyDialog = false },
+            icon = { Icon(imageVector = Icons.Default.Security, contentDescription = "Privacy Policy", tint = SecondaryTeal, modifier = Modifier.size(32.dp)) },
+            title = { Text("Privacy Policy & Security", fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center) },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text("Your privacy is our highest priority at Friends N Neighbour.", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("1. Zero Data Monetization", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryOrange)
+                            Text("We never sell, trade, or share your personal phone numbers, chat logs, or addresses with third-party advertisers.", fontSize = 11.sp)
+
+                            Text("2. Encrypted Local Storage", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryOrange)
+                            Text("Your local cart, draft requests, and settings are stored safely using Room database on your device.", fontSize = 11.sp)
+
+                            Text("3. Hyperlocal Privacy", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryOrange)
+                            Text("Your location details (Village / District) are used exclusively to connect you with nearby sellers and delivery partners.", fontSize = 11.sp)
+
+                            Text("4. Cloud Synchronization", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryOrange)
+                            Text("Orders, chat messages, and account details are securely saved in Cloud Firestore to ensure multi-device syncing and real-time delivery alerts.", fontSize = 11.sp)
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showPrivacyPolicyDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = SecondaryTeal),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("ACCEPT & CLOSE", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
+    }
+
+    // About App Dialog
+    if (showAboutAppDialog) {
+        AlertDialog(
+            onDismissRequest = { showAboutAppDialog = false },
+            icon = {
+                Image(
+                    painter = painterResource(id = R.drawable.app_logo),
+                    contentDescription = "App Logo",
+                    modifier = Modifier.size(48.dp).clip(CircleShape)
+                )
+            },
+            title = {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Friends N Neighbour", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                    Text("Version 1.2.0 • Build 2026", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            },
+            text = {
+                Column(
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(vertical = 4.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Friends N Neighbour is a hyperlocal community marketplace empowering village home cooks, small sellers, and neighbors to order fresh food, buy daily essentials, and connect through instant chat and seller sound alerts.",
+                        fontSize = 12.sp
+                    )
+
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text("✨ Key Features:", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PrimaryOrange)
+                            Text("• 🏡 Home Kitchen Rasoi & Thali Order", fontSize = 11.sp)
+                            Text("• 🛒 Neighbor Marketplace & Fresh Produce", fontSize = 11.sp)
+                            Text("• 🔊 10s Continuous Seller Sound Alert", fontSize = 11.sp)
+                            Text("• 📱 Neighbor QR Code & ID Scanner", fontSize = 11.sp)
+                            Text("• 💬 In-App Buyer & Seller Messaging", fontSize = 11.sp)
+                            Text("• ☁️ Silent Cloud Data Backup & Firestore Sync", fontSize = 11.sp)
+                        }
+                    }
+
+                    Text("Designed with care for local communities.", fontSize = 11.sp, color = SecondaryTeal, fontWeight = FontWeight.SemiBold)
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = { showAboutAppDialog = false },
+                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryOrange),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("CLOSE", fontWeight = FontWeight.Bold)
+                }
+            }
+        )
     }
 
     // Google Connect Questionnaire Dialog

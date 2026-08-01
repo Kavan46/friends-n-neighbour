@@ -60,6 +60,12 @@ import com.example.ui.screens.SellerDashboardScreen
 import com.example.ui.theme.AppTheme
 import com.example.ui.theme.PrimaryOrange
 
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import com.example.ui.components.NeighborScanDialog
+
 data class NavItem(
     val title: String,
     val icon: ImageVector,
@@ -75,6 +81,7 @@ fun MainScreen(
     val isOnboardingCompleted by viewModel.isOnboardingCompleted.collectAsState()
     val selectedTab by viewModel.selectedTab.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
+    val allUsers = viewModel.repository.sampleUsers
 
     val isAlertPlaying by viewModel.isAlertPlaying.collectAsState()
     val alertRemainingSeconds by viewModel.alertRemainingSeconds.collectAsState()
@@ -83,11 +90,12 @@ fun MainScreen(
     val notifications by viewModel.notifications.collectAsState()
     val latestBannerNotification by viewModel.latestBannerNotification.collectAsState()
     val showNotificationCenter by viewModel.showNotificationCenter.collectAsState()
+    var showNeighborScanDialog by remember { mutableStateOf(false) }
 
     val unreadNotifCount = remember(notifications) { notifications.count { !it.isRead } }
 
     val navItems = listOf(
-        NavItem("Food Order", Icons.Default.Restaurant, "nav_food_menu"),
+        NavItem("Home", Icons.Default.Home, "nav_home"),
         NavItem("Marketplace", Icons.Default.ShoppingBag, "nav_marketplace"),
         NavItem("Seller Hub", Icons.Default.Storefront, "nav_seller_hub"),
         NavItem("Friend Chat", Icons.Default.Chat, "nav_friend_chat"),
@@ -113,7 +121,7 @@ fun MainScreen(
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
                                     text = when (selectedTab) {
-                                        0 -> "Food & Home Rasoi"
+                                        0 -> "Home & Kitchen Rasoi"
                                         1 -> "Neighbor Marketplace"
                                         2 -> "Seller Dashboard"
                                         3 -> "Friends N Neighbour Chat"
@@ -125,6 +133,18 @@ fun MainScreen(
                             }
                         },
                         actions = {
+                            // QR / ID Scan Button next to Notification Bell
+                            IconButton(
+                                onClick = { showNeighborScanDialog = true },
+                                modifier = Modifier.testTag("scan_neighbor_qr_button")
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.QrCodeScanner,
+                                    contentDescription = "Scan Neighbor QR / ID",
+                                    tint = PrimaryOrange
+                                )
+                            }
+
                             // Notification Bell Icon with Badge
                             IconButton(
                                 onClick = { viewModel.setShowNotificationCenter(true) },
@@ -277,6 +297,19 @@ fun MainScreen(
                         onClearAll = { viewModel.clearNotifications() },
                         onSimulateTestNotification = { type ->
                             viewModel.simulateTestNotification(type)
+                        }
+                    )
+                }
+
+                // Neighbor Scan Dialog
+                if (showNeighborScanDialog) {
+                    NeighborScanDialog(
+                        allUsers = allUsers,
+                        currentUser = currentUser,
+                        onDismiss = { showNeighborScanDialog = false },
+                        onChatWithUser = { partner ->
+                            viewModel.selectChatPartner(partner)
+                            viewModel.setSelectedTab(3) // Switch to Chat tab
                         }
                     )
                 }

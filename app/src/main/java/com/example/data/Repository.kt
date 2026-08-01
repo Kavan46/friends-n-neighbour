@@ -891,21 +891,27 @@ class Repository {
 
     fun toggleUserOnlineStatus() {
         val current = _currentUser.value
-        _currentUser.value = current.copy(isOnline = !current.isOnline)
+        val updated = current.copy(isOnline = !current.isOnline)
+        _currentUser.value = updated
+        FirestoreSyncManager.syncUserProfile(updated)
     }
 
     fun updateUserRoleMode(roleMode: com.example.model.UserRoleMode) {
         val current = _currentUser.value
         val isSeller = roleMode == com.example.model.UserRoleMode.SELLER || roleMode == com.example.model.UserRoleMode.BOTH
-        _currentUser.value = current.copy(
+        val updated = current.copy(
             roleMode = roleMode,
             isSeller = isSeller
         )
+        _currentUser.value = updated
+        FirestoreSyncManager.syncUserProfile(updated)
     }
 
     fun updateUserAvatar(avatarUrl: String) {
         val current = _currentUser.value
-        _currentUser.value = current.copy(avatarUrl = avatarUrl)
+        val updated = current.copy(avatarUrl = avatarUrl)
+        _currentUser.value = updated
+        FirestoreSyncManager.syncUserProfile(updated)
     }
 
     fun updatePhoneNumber(newPhone: String) {

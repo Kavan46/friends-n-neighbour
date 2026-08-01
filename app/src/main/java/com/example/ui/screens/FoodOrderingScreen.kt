@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -44,6 +45,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.FloatingActionButton
@@ -104,9 +106,10 @@ fun FoodOrderingScreen(
     val currentUser by viewModel.currentUser.collectAsState()
     val selectedCategory by viewModel.selectedFoodCategory.collectAsState()
     val searchQuery by viewModel.searchFoodQuery.collectAsState()
+    val isRefreshing by viewModel.isRefreshing.collectAsState()
 
     var activeTopTab by remember { mutableIntStateOf(0) } // 0: Menu, 1: Order History
-    var selectedLocationFilter by remember { mutableStateOf("VILLAGE") } // "VILLAGE", "DISTRICT", "STATE", "ALL"
+    var selectedLocationFilter by remember { mutableStateOf("ALL") } // Default to ALL so no location restriction blocks food items
     var showCartSheet by remember { mutableStateOf(false) }
     var deliveryAddress by remember { mutableStateOf("House 12, Near Temple, ${currentUser.village}") }
     var orderSuccessDialog by remember { mutableStateOf(false) }
@@ -121,13 +124,7 @@ fun FoodOrderingScreen(
     val filteredFood = foodItems.filter { item ->
         val matchesCategory = (selectedCategory == "All" || item.category.equals(selectedCategory, ignoreCase = true))
         val matchesQuery = (searchQuery.isBlank() || item.title.contains(searchQuery, ignoreCase = true) || item.storeName.contains(searchQuery, ignoreCase = true))
-        val matchesLocation = when (selectedLocationFilter) {
-            "VILLAGE" -> currentUser.village.isBlank() || item.village.equals(currentUser.village, ignoreCase = true)
-            "DISTRICT" -> currentUser.district.isBlank() || item.district.equals(currentUser.district, ignoreCase = true)
-            "STATE" -> currentUser.state.isBlank() || item.state.equals(currentUser.state, ignoreCase = true)
-            else -> true
-        }
-        matchesCategory && matchesQuery && matchesLocation
+        matchesCategory && matchesQuery
     }
 
     val buyerOrders = orders.filter { it.buyerId == currentUser.id }
@@ -136,67 +133,24 @@ fun FoodOrderingScreen(
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(modifier = Modifier.fillMaxSize()) {
-            // Header Location & Search
+            // Top Tab Row & Search
             Surface(
                 color = MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
+                shadowElevation = 2.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.LocationOn,
-                            contentDescription = "Location",
-                            tint = PrimaryOrange,
-                            modifier = Modifier.size(20.dp)
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(
-                            text = if (currentUser.village.isNotBlank()) "${currentUser.village}, ${currentUser.district}, ${currentUser.state}" else "Location View",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Location Filter Bar Component
-                    LocationFilterBar(
-                        currentUser = currentUser,
-                        selectedFilter = selectedLocationFilter,
-                        onFilterSelected = { selectedLocationFilter = it },
-                        matchingCount = filteredFood.size,
-                        onLocationUpdated = { v, d, s ->
-                            viewModel.repository.updateUserProfile(
-                                name = currentUser.name,
-                                village = v,
-                                language = currentUser.language,
-                                state = s,
-                                district = d,
-                                isSeller = currentUser.isSeller,
-                                storeName = currentUser.storeName,
-                                phone = currentUser.phone
-                            )
-                        }
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
+                Column(modifier = Modifier.padding(14.dp)) {
                     PrimaryTabRow(selectedTabIndex = activeTopTab) {
                         Tab(
                             selected = activeTopTab == 0,
                             onClick = { activeTopTab = 0 },
-                            text = { Text("Food Menu") },
+                            text = { Text("Home Food Menu", fontWeight = FontWeight.Bold) },
                             icon = { Icon(imageVector = Icons.Default.RestaurantMenu, contentDescription = "Menu") }
                         )
                         Tab(
                             selected = activeTopTab == 1,
                             onClick = { activeTopTab = 1 },
-                            text = { Text("Order History (${buyerOrders.size})") },
+                            text = { Text("My Orders (${buyerOrders.size})", fontWeight = FontWeight.Bold) },
                             icon = { Icon(imageVector = Icons.Default.History, contentDescription = "Orders") }
                         )
                     }
@@ -208,7 +162,7 @@ fun FoodOrderingScreen(
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { viewModel.setSearchFoodQuery(it) },
-                            placeholder = { Text("Search food, sweets, chai, stores...") },
+                            placeholder = { Text("Search food, sweets, thali, home cooks...") },
                             leadingIcon = { Icon(imageVector = Icons.Default.Search, contentDescription = "Search") },
                             trailingIcon = {
                                 if (searchQuery.isNotEmpty()) {
@@ -224,7 +178,7 @@ fun FoodOrderingScreen(
                                 .testTag("food_search_input")
                         )
 
-                        Spacer(modifier = Modifier.height(12.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
 
                         // Category Chips
                         LazyRow(
@@ -235,7 +189,7 @@ fun FoodOrderingScreen(
                                 FilterChip(
                                     selected = selectedCategory == category,
                                     onClick = { viewModel.setSelectedFoodCategory(category) },
-                                    label = { Text(category) },
+                                    label = { Text(category, fontWeight = FontWeight.SemiBold) },
                                     colors = FilterChipDefaults.filterChipColors(
                                         selectedContainerColor = PrimaryOrange,
                                         selectedLabelColor = Color.White
@@ -249,18 +203,64 @@ fun FoodOrderingScreen(
             }
 
             if (activeTopTab == 0) {
-                // Food Items List
-                LazyColumn(
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                // Food Items List with Hero Banner & Pull To Refresh
+                PullToRefreshBox(
+                    isRefreshing = isRefreshing,
+                    onRefresh = { viewModel.refreshHomeFeed() },
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(filteredFood) { item ->
-                        FoodCard(
-                            item = item,
-                            onAddToCart = { viewModel.addToCart(item) },
-                            onOpenReviews = { selectedItemForReview = item }
-                        )
+                    LazyColumn(
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        // Home Hero Banner
+                        item {
+                            Card(
+                                colors = CardDefaults.cardColors(containerColor = PrimaryOrange.copy(alpha = 0.12f)),
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(1.dp, PrimaryOrange.copy(alpha = 0.3f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Surface(
+                                            color = PrimaryOrange,
+                                            shape = RoundedCornerShape(20.dp)
+                                        ) {
+                                            Text(
+                                                text = "🏡 VILLAGE HOME RASOI",
+                                                color = Color.White,
+                                                fontSize = 10.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                            )
+                                        }
+                                        Spacer(modifier = Modifier.height(6.dp))
+                                        Text(
+                                            text = "Fresh Home Food & Community Kitchen",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            text = "Authentic thali, snacks & sweets prepared by trusted neighbor chefs.",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                        items(filteredFood) { item ->
+                            FoodCard(
+                                item = item,
+                                onAddToCart = { viewModel.addToCart(item) },
+                                onOpenReviews = { selectedItemForReview = item }
+                            )
+                        }
                     }
                 }
             } else {
